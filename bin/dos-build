@@ -1,17 +1,111 @@
 #!/bin/sh
-# Build the program with SOURCE/build.sh (Open Watcom in $WATCOM), then check that every
-# .EXE the metadata's file lists name is there and not empty.
+# Build the programs with fixed Open Watcom commands composed from the SOURCE layout (see
+# README.md, "Source conventions"); nothing of the repo runs, SOURCE/build.sh included.
+#
+#   PROGRAMS="TTGWIKI TTGWIKIW"   1-4 upper-case 8.3 base names; default: every .EXE of
+#                                 metadata.json's file lists, else dos.folder
+#
+# A program NAME is built from SOURCE/main_name.cpp (main.cpp when it is the only one) and
+# a library of the other sources of its target, into NAME.EXE in the repo root: a 16-bit
+# real-mode DOS program (large model), or a Win32 console program when NAME ends in W.
+# Then every .EXE the metadata's file lists name has to be there and not empty.
 set -eu
 DOS_STEP=dos-build
 . /usr/local/bin/dos-lib.sh
 
-[ -f SOURCE/build.sh ] || die "no SOURCE/build.sh"
-WATCOM="${WATCOM:-/opt/watcom}" sh SOURCE/build.sh
+DOS_FLAGS="-0 -ml -oh -ok -os -s -ei -zp2 -zm -we -zq -bt=dos"
+DOS_STACK=12288
+WIN32_FLAGS="-bt=nt -3r -mf -oh -ok -os -s -ei -zp4 -zm -we -zq"
+MTCP_LIB="PACKET ARP ETH IP TCP TCPSOCKM UDP UTILS DNS TIMER TRACE"
+
+[ -d "$SRC" ] || die "no SOURCE folder"
+programs="$(dos_programs)"
+dos_check_programs "$programs"
+count="$(printf '%s\n' $programs | wc -l | tr -d ' ')"
+dos_watcom
+
+ROOT="$(pwd)"
+OBJ="$(mktemp -d)"
+trap 'rm -rf "$OBJ"' EXIT
+
+# obj <target> <source>: the object file of a source (folders joined with '_').
+obj() { printf '%s/%s/%s.obj' "$OBJ" "$1" "$(printf '%s' "${2%.*}" | tr '/' '_')"; }
+
+# compile <target> <source> [<more flags>]: wcc/wpp for dos, wcc386/wpp386 for win32. The
+# module name is cut to 24 characters (the 16-bit large-model compiler crashes on longer).
+compile() {
+  case "$1-$2" in
+    dos-*.c) compiler=wcc flags="$DOS_FLAGS -i=$WATCOM/h" ;;
+    dos-*) compiler=wpp flags="$DOS_FLAGS -i=$WATCOM/h" ;;
+    win32-*.c) compiler=wcc386 flags="$WIN32_FLAGS -i=$WATCOM/h -i=$WATCOM/h/nt" ;;
+    win32-*) compiler=wpp386 flags="$WIN32_FLAGS -i=$WATCOM/h -i=$WATCOM/h/nt" ;;
+  esac
+  module="$(basename "${2%.*}" | cut -c1-24)"
+  (cd "$SRC" && $compiler "$2" $flags ${3:-} -nm="$module" -fo="$(obj "$1" "$2")")
+}
+
+# mTCP (SOURCE/MTCP, with the program's SOURCE/STACK.CFG): its include names in any case
+# (a folder of links), the flags for the sources that use it.
+mtcp_flags() {
+  inc="$OBJ/mtcp-inc"
+  mkdir -p "$inc"
+  for name in $(cd "$SRC" && cat MTCP/TCPLIB/*.CPP MTCP/TCPINC/* platform/dos/*.cpp STACK.CFG 2>/dev/null |
+                sed -n 's/^ *# *include *"\([^"]*\)".*/\1/p' | sort -u) stack.cfg; do
+    file="$(cd "$SRC" && find MTCP/TCPINC . -maxdepth 1 -type f -iname "$name" | head -1)"
+    [ -z "$file" ] || ln -sf "$ROOT/$SRC/$file" "$inc/$name"
+  done
+  echo "-i=$inc -i=MTCP/TCPINC -i=. -dCFG_H=\"stack.cfg\""
+}
+
+# build_library <target>: every source of the target into OBJ/<target>.lib.
+build_library() {
+  target=$1
+  mkdir -p "$OBJ/$target"
+  : > "$OBJ/$target.cmd"
+  extra=
+  if [ "$target" = dos ] && [ -d "$SRC/MTCP" ]; then
+    [ -f "$SRC/STACK.CFG" ] || die "SOURCE/MTCP needs SOURCE/STACK.CFG"
+    extra="$(mtcp_flags)"
+    for f in $MTCP_LIB; do
+      (cd "$SRC" && wpp "MTCP/TCPLIB/$f.CPP" $DOS_FLAGS -i="$WATCOM/h" $extra -zpw -fo="$OBJ/dos/MTCP_$f.obj")
+      echo "+$OBJ/dos/MTCP_$f.obj" >> "$OBJ/$target.cmd"
+    done
+    (cd "$SRC" && wasm -0 -ml -zq MTCP/TCPLIB/IPASM.ASM -fo="$OBJ/dos/MTCP_IPASM.obj")
+    echo "+$OBJ/dos/MTCP_IPASM.obj" >> "$OBJ/$target.cmd"
+  fi
+  for source in $(dos_sources "$target"); do
+    case "$source" in
+      platform/dos/*) compile "$target" "$source" "$extra" ;;
+      *) compile "$target" "$source" ;;
+    esac
+    echo "+$(obj "$target" "$source")" >> "$OBJ/$target.cmd"
+  done
+  if [ -s "$OBJ/$target.cmd" ]; then
+    wlib -q -b -n "$OBJ/$target.lib" "@$OBJ/$target.cmd"
+  fi
+}
+
+for p in $programs; do
+  target="$(dos_program_target "$p")"
+  [ -f "$OBJ/$target.cmd" ] || { say "$target library"; build_library "$target"; }
+  entry="$(dos_program_entry "$p" "$count")"
+  say "$p.EXE ($target): SOURCE/$entry"
+  compile "$target" "$entry"
+  libs=
+  [ -f "$OBJ/$target.lib" ] && libs="library $OBJ/$target.lib"
+  if [ "$target" = dos ]; then
+    wlink system dos option quiet option eliminate option stack=$DOS_STACK name "$p.EXE" \
+      file "$(obj "$target" "$entry")" $libs
+  else
+    wlink system nt option quiet option eliminate name "$p.EXE" \
+      file "$(obj "$target" "$entry")" $libs library wsock32
+  fi
+done
 
 targets="$(dos_targets)"
 while read -r target folder; do
   for exe in $(dos_executables "$target"); do
-    [ -s "$exe" ] || die "$exe was not built"
+    [ -s "$exe" ] || die "$exe was not built (PROGRAMS: $(echo $programs))"
     say "$exe: $(wc -c < "$exe" | tr -d ' ') bytes"
   done
 done <<EOF

@@ -1,12 +1,13 @@
 # CI builder image for DOS programs: everything the WarpEngine dos pipeline runs, so a
 # program's repo carries no CI scripts of its own (only `platform: dos` and metadata.json).
 #   - Open Watcom v2 in /opt/watcom (binl64, h, lib286, lib386): DOS and Win32 builds
-#   - DOSBox Staging in /opt/dosbox-staging (headless end-to-end tests, NE2000), and
-#     Debian's DOSBox 0.74 on the PATH (the screen tests of GMENU and BMAGIC); Staging is
-#     deliberately not on the PATH, run.py would otherwise pick it
-#   - Wine 32-bit (the Win32 tests), g++ (unit tests), python3 + pyftpdlib (test FTP
-#     server), clang-format in /opt/clang-format, zip/unzip/jq/curl
-#   - bin/dos-{check,build,test,pack}: the pipeline's steps (see README.md)
+#   - g++ (the unit tests on the host), clang-format in /opt/clang-format, zip/unzip/jq/curl
+#   - bin/dos-{check,build,test,pack}: the pipeline's steps, fixed commands composed from
+#     the SOURCE layout (see README.md); no script of a program's repo runs in the pipeline
+#   - for the repos' end-to-end tests, run by hand in the dev container (not in CI):
+#     DOSBox Staging in /opt/dosbox-staging (headless, NE2000), Debian's DOSBox 0.74 on the
+#     PATH (the screen tests of GMENU and BMAGIC; Staging is deliberately not on the PATH,
+#     run.py would otherwise pick it), Wine 32-bit, python3 + pyftpdlib
 # The pinned versions are listed in /opt/dos-ci/versions.
 #
 # Build & push (the CI runner is linux/amd64):

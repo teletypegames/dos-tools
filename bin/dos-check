@@ -1,26 +1,60 @@
 #!/bin/sh
-# The fast checks before the build, each where the repo has it: the code style
-# (SOURCE/lib/tools/format.sh --check SOURCE, DOSLIB's clang-format wrapper), the unit
-# tests on the host (SOURCE/test/unit/run.sh) and Python tests of a server side
-# (server/test).
+# The fast checks before the build, with fixed commands composed from the SOURCE layout
+# (see README.md, "Source conventions"); no script of the repo runs.
+#
+#   FORMAT=clang-format   clang-format --dry-run -Werror (the image's pinned one) over the C/C++
+#                         sources, against SOURCE/.clang-format or SOURCE/lib/.clang-format
+#   TEST=host             the unit tests on the host: one g++ program (C++98, every warning
+#                         an error) of every source but the dos/, win32/ and watcom/ folders
+#                         and the entries, with SOURCE/test/unit/*.cpp, run
+#
+# Unset (or empty), each runs where the layout has it (a style file; SOURCE/test/unit/*.cpp);
+# FORMAT=none or TEST=none turns it off. Set to its value, a missing layout is an error.
 set -eu
 DOS_STEP=dos-check
 . /usr/local/bin/dos-lib.sh
 
+FORMAT="${FORMAT:-auto}"
+TEST="${TEST:-auto}"
+CLANG_FORMAT="${CLANG_FORMAT:-/opt/clang-format/bin/clang-format}"
 ran=0
-if [ -f SOURCE/lib/tools/format.sh ]; then
-  say "code style"
-  CLANG_FORMAT="${CLANG_FORMAT:-/opt/clang-format/bin/clang-format}" sh SOURCE/lib/tools/format.sh --check SOURCE
-  ran=1
-fi
-if [ -f SOURCE/test/unit/run.sh ]; then
-  say "unit tests"
-  sh SOURCE/test/unit/run.sh
-  ran=1
-fi
-if [ -d server/test ]; then
-  say "server tests"
-  python3 -m unittest discover -s server/test
-  ran=1
-fi
+
+case "$FORMAT" in
+  clang-format | auto)
+    style="$(dos_format_style)"
+    if [ -n "$style" ]; then
+      files="$(dos_format_sources)"
+      if [ -n "$files" ]; then
+        say "code style: clang-format $("$CLANG_FORMAT" --version | sed 's/.*version //'), $style"
+        style_path="$(pwd)/$style"
+        (cd "$SRC" && "$CLANG_FORMAT" --dry-run -Werror --style="file:$style_path" $files) ||
+          die "not formatted (clang-format -i with $style)"
+        ran=1
+      fi
+    elif [ "$FORMAT" = clang-format ]; then
+      die "FORMAT=clang-format: no SOURCE/.clang-format, SOURCE/lib/.clang-format or .clang-format"
+    fi
+    ;;
+  none) ;;
+  *) die "FORMAT=$FORMAT: clang-format or none" ;;
+esac
+
+case "$TEST" in
+  host | auto)
+    if ls "$SRC"/test/unit/*.cpp > /dev/null 2>&1; then
+      say "unit tests on the host"
+      out="$(mktemp -d)"
+      trap 'rm -rf "$out"' EXIT
+      sources="$(dos_sources host)"
+      (cd "$SRC" && g++ -std=c++98 -Wall -Wextra -Werror -pedantic -Wno-long-long -o "$out/tests" $sources)
+      (cd "$SRC" && "$out/tests")
+      ran=1
+    elif [ "$TEST" = host ]; then
+      die "TEST=host: no SOURCE/test/unit/*.cpp"
+    fi
+    ;;
+  none) ;;
+  *) die "TEST=$TEST: host or none" ;;
+esac
+
 [ "$ran" = 1 ] || say "nothing to check"

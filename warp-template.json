@@ -2,8 +2,7 @@
   "files": {
     "example-makefile.make": "Makefile",
     "example-tasks.json": ".vscode/tasks.json",
-    "hello/hello.c": "SOURCE/hello.c",
-    "hello/build.sh": "SOURCE/build.sh"
+    "hello/hello.c": "SOURCE/main.c"
   },
   "devcontainer": {
     "files": {
