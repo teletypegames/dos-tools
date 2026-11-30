@@ -15,6 +15,7 @@ lives in the builder image.
 - `hello/` and `warp-template.json` — the Hello World a new project starts from
   (*WarpEngine: New Game* in the toolbox copies `hello/hello.c` to `SOURCE/main.c`); it
   builds `<FOLDER>.EXE`, which prints `HELLO WORLD`.
+- `example-claude.md` → `CLAUDE.md` and `example-assets-readme.md` → `assets_src/README.md`: a new game's graphics are `.aseprite` sources in `assets_src/` that WarpEngine Paint exports (`warpengine-paint`, the ttg plugin's `we-game-graphics` skill); never hand-written graphics data
 - `example-makefile.make`, `example-tasks.json` — the `Makefile` and VS Code
   tasks a new project gets: the pipeline's steps (`build`, `check`, `test`) with
   the builder image's commands, and `run (DOSBox)`.

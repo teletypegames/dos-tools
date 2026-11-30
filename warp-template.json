@@ -2,7 +2,9 @@
   "files": {
     "example-makefile.make": "Makefile",
     "example-tasks.json": ".vscode/tasks.json",
-    "hello/hello.c": "SOURCE/main.c"
+    "hello/hello.c": "SOURCE/main.c",
+    "example-claude.md": "CLAUDE.md",
+    "example-assets-readme.md": "assets_src/README.md"
   },
   "devcontainer": {
     "files": {
