@@ -7,7 +7,7 @@
 
 PROJECT = myprog
 
-METADATA = metadata.json
+METADATA = $(firstword $(wildcard we.metadata.json metadata.json) we.metadata.json)
 VERSION  = $(shell sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' $(METADATA) | head -n 1)
 EXE      = $(shell sed -n 's/.*"folder"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' $(METADATA) | head -n 1)
 

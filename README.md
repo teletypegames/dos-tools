@@ -2,7 +2,7 @@
 
 CI tooling for the DOS programs of Teletype Games (Open Watcom + DOSBox), in the
 same spirit as [c64-tools](../c64-tools): a program's repo holds a one-line
-`platform: dos` marker and a `metadata.json`, and everything the pipeline runs
+`platform: dos` marker and a `we.metadata.json`, and everything the pipeline runs
 lives in the builder image.
 
 - `.woodpecker.yaml` (written by New Game, not kept here) — the marker
@@ -10,7 +10,7 @@ lives in the builder image.
   package → upload → publish → release) is served by the update server's
   Woodpecker configuration extension; preview it with
   `curl "https://teletypegames.org/build/config?platform=dos"`.
-- `metadata.json` (written by New Game, not kept here) — catalog metadata plus
+- `we.metadata.json` (written by New Game, not kept here) — catalog metadata plus
   the `dos` block that says what a release holds (below).
 - `hello/` and `warp-template.json` — the Hello World a new project starts from
   (*WarpEngine: New Game* in the toolbox copies `hello/hello.c` to `SOURCE/main.c`); it
@@ -48,7 +48,7 @@ host's EmulatorJS runtime, so there is no `web` target.
 
 1. Create `.woodpecker.yaml` with the line `platform: dos` (add `name:` when the
    software name differs from the repo name).
-2. Create `metadata.json` with the catalog keys and the `dos` block (below).
+2. Create `we.metadata.json` with the catalog keys and the `dos` block (below).
 3. Lay out `SOURCE/` by the [source conventions](#source-conventions): the commands
    compose every compiler call from it, and run no script of the repo.
 4. In Woodpecker, the global `application_token` and `gitea_token` secrets do the
@@ -58,7 +58,7 @@ host's EmulatorJS runtime, so there is no `web` target.
 The version is the tag: `v1.2.3` releases 1.2.3. When `SOURCE/app/version.h` has a
 `Version`, it has to match the tag.
 
-## metadata.json: the `dos` block
+## we.metadata.json: the `dos` block
 
 ```json
 "dos": {
@@ -82,9 +82,9 @@ The version is the tag: `v1.2.3` releases 1.2.3. When `SOURCE/app/version.h` has
 | `store_name`, `store_description` | the `INFO.INI` the WEDOS list shows |
 | `win32_*` | the same for a Win32 build (optional) |
 
-Without a `dos` block (a new project, whose `metadata.json` the toolbox writes) the
+Without a `dos` block (a new project, whose `we.metadata.json` the toolbox writes) the
 commands fill one in from the name: `hello-world` becomes the folder `HELLOWOR` with
-`HELLOWOR.EXE` and `README.md`. Edit it in `metadata.json` once the program needs more.
+`HELLOWOR.EXE` and `README.md`. Edit it in `we.metadata.json` once the program needs more.
 
 ## The commands
 

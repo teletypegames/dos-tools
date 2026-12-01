@@ -1,5 +1,5 @@
 # CI builder image for DOS programs: everything the WarpEngine dos pipeline runs, so a
-# program's repo carries no CI scripts of its own (only `platform: dos` and metadata.json).
+# program's repo carries no CI scripts of its own (only `platform: dos` and we.metadata.json).
 #   - Open Watcom v2 in /opt/watcom (binl64, h, lib286, lib386): DOS and Win32 builds
 #   - g++ (the unit tests on the host), clang-format in /opt/clang-format, zip/unzip/jq/curl
 #   - bin/dos-{check,build,test,pack}: the pipeline's steps, fixed commands composed from

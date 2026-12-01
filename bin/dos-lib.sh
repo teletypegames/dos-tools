@@ -1,4 +1,4 @@
-# Shared by the dos-* commands: reading metadata.json's "dos" block, and the source
+# Shared by the dos-* commands: reading we.metadata.json's "dos" block, and the source
 # conventions dos-build and dos-check compose their fixed commands from.
 #
 #   "dos": {
@@ -14,22 +14,27 @@
 say() { echo "[$DOS_STEP] $*"; }
 die() { echo "[$DOS_STEP] error: $*" >&2; exit 1; }
 
-[ -f metadata.json ] || die "no metadata.json in $(pwd)"
+META=we.metadata.json
+if [ ! -f "$META" ] && [ -f metadata.json ]; then
+  META=metadata.json
+  say "warning: rename metadata.json to we.metadata.json"
+fi
+[ -f "$META" ] || die "no we.metadata.json in $(pwd)"
 
-if [ -z "$(jq -r '.dos.folder // empty' metadata.json)" ]; then
-  default_folder="$(jq -r '.name // empty' metadata.json | tr '[:lower:]' '[:upper:]' | tr -cd 'A-Z0-9' | cut -c1-8)"
-  [ -n "$default_folder" ] || die "metadata.json has no dos.folder and no name to make one from"
+if [ -z "$(jq -r '.dos.folder // empty' "$META")" ]; then
+  default_folder="$(jq -r '.name // empty' "$META" | tr '[:lower:]' '[:upper:]' | tr -cd 'A-Z0-9' | cut -c1-8)"
+  [ -n "$default_folder" ] || die "$META has no dos.folder and no name to make one from"
   jq --arg folder "$default_folder" '.dos = ((.dos // {}) + {folder: $folder, files: [($folder + ".EXE"), "README.md"]})' \
-    metadata.json > metadata.json.tmp && mv metadata.json.tmp metadata.json
-  say "metadata.json had no dos block: folder $default_folder with $default_folder.EXE and README.md"
+    "$META" > "$META.tmp" && mv "$META.tmp" "$META"
+  say "$META had no dos block: folder $default_folder with $default_folder.EXE and README.md"
 fi
 
-dos_key() { jq -r --arg k "$1" '.dos[$k] // empty | if type == "array" then .[] else . end' metadata.json; }
+dos_key() { jq -r --arg k "$1" '.dos[$k] // empty | if type == "array" then .[] else . end' "$META"; }
 
 # The folders a release has, as "target folder": dos, and win32 when there is one.
 dos_targets() {
   folder="$(dos_key folder)"
-  [ -n "$folder" ] || die "metadata.json has no dos.folder"
+  [ -n "$folder" ] || die "$META has no dos.folder"
   echo "dos $folder"
   win32="$(dos_key win32_folder)"
   [ -z "$win32" ] || echo "win32 $win32"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Package a release from the built programs and metadata.json's "dos" block:
+# Package a release from the built programs and we.metadata.json's "dos" block:
 #   dist/<FOLDER>-<tag>.zip       the folder as it is installed (dos.files)
 #   dist/<X>.EXE                  each executable alone, to update an installed copy by hand
 # and the same for the Win32 folder when there is one, and list them in .release-assets,
@@ -30,7 +30,7 @@ mkdir -p "$DIST"
 targets="$(dos_targets)"
 while read -r target folder; do
   files="$(dos_target_key "$target" files)"
-  [ -n "$files" ] || die "metadata.json has no files for the $target folder $folder"
+  [ -n "$files" ] || die "$META has no files for the $target folder $folder"
   for f in $files; do [ -f "$f" ] || die "$f is not there — build first (dos-build)"; done
 
   mkdir "$DIST/$folder"

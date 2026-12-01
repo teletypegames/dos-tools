@@ -3,7 +3,7 @@
 # README.md, "Source conventions"); nothing of the repo runs, SOURCE/build.sh included.
 #
 #   PROGRAMS="TTGWIKI TTGWIKIW"   1-4 upper-case 8.3 base names; default: every .EXE of
-#                                 metadata.json's file lists, else dos.folder
+#                                 we.metadata.json's file lists, else dos.folder
 #
 # A program NAME is built from SOURCE/main_name.cpp (main.cpp when it is the only one) and
 # a library of the other sources of its target, into NAME.EXE in the repo root: a 16-bit
