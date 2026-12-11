@@ -11,7 +11,8 @@ lives in the builder image.
   Woodpecker configuration extension; preview it with
   `curl "https://teletypegames.org/build/config?platform=dos"`.
 - `we.metadata.json` (written by New Game, not kept here) — catalog metadata plus
-  the `dos` block that says what a release holds (below).
+  the `dos` block that says what a release holds (below); `tags` holds the catalog's named tags
+  (`{ "origin": "original", "content": "ai_assisted" }` on teletypegames.org; a tag left out keeps its catalog value).
 - `hello/` and `warp-template.json` — the Hello World a new project starts from
   (*WarpEngine: New Game* in the toolbox copies `hello/hello.c` to `SOURCE/main.c`); it
   builds `<FOLDER>.EXE`, which prints `HELLO WORLD`.
